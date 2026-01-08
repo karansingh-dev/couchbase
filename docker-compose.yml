@@ -1,0 +1,74 @@
+services:
+
+  couchbase-server:
+    image: couchbase:enterprise-7.6.8
+    ports:
+      - "8091:8091"
+      - "8093:8093"
+      - "8096:8096"
+      - "18091:18091"
+      - "11210:11210"
+      - "11207:11207"
+    hostname: couchbase-server
+    container_name: couchbase-server
+    working_dir: /opt/couchbase
+    stdin_open: true
+    tty: true
+    networks:
+      - workshop
+    volumes:
+      - ./couchbase-data:/opt/couchbase/var
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 5 bash -c '</dev/tcp/localhost/8091' && timeout 5 bash -c '</dev/tcp/localhost/11210' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 25
+      start_period: 60s
+
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 4G
+
+
+  sync-gateway:
+    image: couchbase/sync-gateway:3.3.2-enterprise
+    ports:
+      - "4984-4986:4984-4986"
+    hostname: sync-gateway
+    container_name: sync-gateway
+    command: ["/etc/sync_gateway/config.json"]
+    depends_on:
+      couchbase-server:
+        condition: service_healthy
+    working_dir: /docker-syncgateway
+    environment: 
+      - SG_BOOTSTRAP_USE_TLS_SERVER=false
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./sync-gateway/sync-gateway-config.json:/etc/sync_gateway/config.json
+    networks:
+      - workshop
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 5 bash -c '</dev/tcp/localhost/4984' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4G
+
+
+volumes:
+  grafana-storage:
+
+networks:
+  workshop:
+    driver: bridge

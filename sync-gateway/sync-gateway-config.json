@@ -1,0 +1,25 @@
+{
+  "disable_persistent_config": true,
+  "use_tls_server": false,
+  "server_tls_skip_verify": true,
+
+  "log": ["*"],
+  "interface": ":4984",
+  "adminInterface": ":4985",
+
+  "databases": {
+    "sales_rep": {
+      "server": "couchbase://couchbase-server",
+      "bucket": "sales_rep",
+
+      "username": "Administrator",
+      "password": "password",
+
+      "enable_shared_bucket_access": true,
+      "import_docs": true,
+      "num_index_replicas": 0,
+
+      "sync": "function sync(doc, oldDoc) {\n  if (doc._deleted) { return; }\n  if (doc.type === 'users') { channel('users'); return; }\n  if (doc.type === 'product' || doc.type === 'products') { channel('products'); return; }\n  if (doc.type === 'purchase' || doc.type === 'purchases') { channel('purchases'); return; }\n  throw({forbidden:'Unknown document type'});\n}"
+    }
+  }
+}
